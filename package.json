@@ -1,0 +1,35 @@
+{
+    "name": "@nanoseeds/google-robotstxt-wasm",
+    "version": "0.0.1",
+    "description": "google/robotstxt library wasm warpper",
+    "main": "robots_wasm_api.js",
+    "type": "module",
+    "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1"
+    },
+    "keywords": [
+        "emscripten",
+        "wasm",
+        "robotstxt"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Certseeds/google-robotstxt-wasm.git"
+    },
+    "author": {
+        "name": "nanoseeds",
+        "email": "openpgp@mail.certseeds.com",
+        "url": "https://github.com/Certseeds/"
+    },
+    "license": "AGPL-3.0-or-later",
+    "devDependencies": {
+    },
+    "files": [
+        "robots_wasm_api.js",
+        "c-build/robots.js",
+        "c-build/robots.wasm"
+    ]
+}
