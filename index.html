@@ -37,65 +37,74 @@ Allow: /private/
         <input type="text" id="userAgent" value="MyGoodBot">
 
         <label for="url">URL to Check:</label>
-        <input type="text" id="url" value="/private/page.html">
+        <input type="text" id="url" value="/admin">
 
         <button id="checkButton">Check Access</button>
 
         <h2>3. Result</h2>
         <div id="result"></div>
+        <div id="line-info" style="margin-top: 0.5em; font-size: 0.9em; color: #555;"></div>
     </div>
 
-    <!-- This script should point to the compiled JS file from your build directory -->
-    <script src="cmake-build-wasm/robots.js"></script>
-    <script>
+    <script type="module">
+        import { RobotsMatcher } from './robots_wasm_api.js';
+
         const robotsContentEl = document.getElementById('robotsContent');
         const userAgentEl = document.getElementById('userAgent');
         const urlEl = document.getElementById('url');
         const checkButton = document.getElementById('checkButton');
         const resultEl = document.getElementById('result');
+        const lineInfoEl = document.getElementById('line-info');
 
-        // The name 'createRobotsModule' was defined in CMakeLists.txt
-        createRobotsModule().then(Module => {
-            console.log('Robots.txt WASM module loaded successfully.');
-            checkButton.disabled = false;
-            checkButton.textContent = 'Check Access';
+        async function main() {
+            try {
+                // Asynchronously create a matcher instance using our clean API.
+                const matcher = await RobotsMatcher.create();
+                console.log('Robots.txt WASM module and API loaded successfully.');
+                checkButton.disabled = false;
+                checkButton.textContent = 'Check Access';
 
-            const matcher = new Module.RobotsWasmMatcher();
+                checkButton.addEventListener('click', () => {
+                    const robotsContent = robotsContentEl.value;
+                    const userAgent = userAgentEl.value;
+                    const url = urlEl.value;
 
-            checkButton.addEventListener('click', () => {
-                const robotsContent = robotsContentEl.value;
-                const userAgent = userAgentEl.value;
-                const url = urlEl.value;
+                    if (!userAgent || !url) {
+                        resultEl.textContent = 'Please provide a User-Agent and a URL.';
+                        resultEl.className = 'disallowed';
+                        lineInfoEl.textContent = '';
+                        return;
+                    }
 
-                if (!userAgent || !url) {
-                    resultEl.textContent = 'Please provide a User-Agent and a URL.';
-                    resultEl.className = 'disallowed';
-                    return;
-                }
+                    // 1. Check if the agent is allowed.
+                    const isAllowed = matcher.isAllowed(robotsContent, userAgent, url);
 
-                // Check if the agent is allowed
-                const isAllowed = matcher.isAgentAllowed(robotsContent, userAgent, url);
-                console.log(`${isAllowed} ${matcher.matching_line()}`);
-                if (isAllowed) {
-                    resultEl.textContent = 'Allowed';
-                    resultEl.className = 'allowed';
-                } else {
-                    resultEl.textContent = 'Disallowed';
-                    resultEl.className = 'disallowed';
-                }
-            });
+                    // 2. Get the line number that made the decision.
+                    const line = matcher.getMatchingLine();
 
-        }).catch(err => {
-            console.error("Error loading WASM module:", err);
-            checkButton.textContent = 'Error loading WASM!';
-            checkButton.disabled = true;
-            resultEl.textContent = 'Could not load the WebAssembly module. Check the browser console and make sure the path to robots.js is correct.';
-            resultEl.className = 'disallowed';
-        });
+                    if (isAllowed) {
+                        resultEl.textContent = 'Allowed';
+                        resultEl.className = 'allowed';
+                    } else {
+                        resultEl.textContent = 'Disallowed';
+                        resultEl.className = 'disallowed';
+                    }
+                    lineInfoEl.textContent = `Deciding rule was on line: ${line}`;
+                });
+
+            } catch (err) {
+                console.error("Error loading WASM module:", err);
+                checkButton.textContent = 'Error loading WASM!';
+                checkButton.disabled = true;
+                resultEl.textContent = 'Could not load the WebAssembly module. Check the browser console.';
+                resultEl.className = 'disallowed';
+            }
+        }
 
         // Disable button until module is loaded
         checkButton.disabled = true;
         checkButton.textContent = 'Loading WASM...';
+        main();
 
     </script>
 

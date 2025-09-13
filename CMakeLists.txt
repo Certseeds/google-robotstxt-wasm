@@ -184,10 +184,13 @@ if(EMSCRIPTEN)
     # Link against the STATIC version of the robots library.
     target_link_libraries(robots_wasm PRIVATE robots-static)
 
+    # Add optimization flag for tree-shaking / dead code elimination.
+    target_compile_options(robots_wasm PRIVATE -O3)
+
     set_target_properties(robots_wasm PROPERTIES OUTPUT_NAME "robots")
 
     # Use set_target_properties with LINK_FLAGS for a more robust way to pass Emscripten settings.
     set_target_properties(robots_wasm PROPERTIES LINK_FLAGS
-        "-s WASM=1 -s MODULARIZE=1 -s EXPORT_NAME=createRobotsModule --bind"
+        "-O3 -s WASM=1 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createRobotsModule --bind"
     )
 endif()
