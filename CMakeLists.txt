@@ -130,6 +130,8 @@ ADD_LIBRARY(robots SHARED ${robots_SRCS})
 TARGET_LINK_LIBRARIES(robots ${robots_LIBS})
 LIST(APPEND LIBROBOTS_LIBS "robots")
 
+MESSAGE(robots_SRCS ${robots_SRCS})
+
 IF(ROBOTS_BUILD_STATIC)
     ADD_LIBRARY(robots-static STATIC ${robots_SRCS})
     TARGET_LINK_LIBRARIES(robots-static ${robots_LIBS})
@@ -145,9 +147,9 @@ IF(WIN_32)
     SET_TARGET_PROPERTIES(robots PROPERTIES DEFINE_SYMBOL DLL_EXPORT)
 ENDIF(WIN_32)
 
-ADD_EXECUTABLE(robots-main ./robots_main.cc)
-TARGET_LINK_LIBRARIES(robots-main ${LIBROBOTS_LIBS})
-SET_TARGET_PROPERTIES(robots-main PROPERTIES OUTPUT_NAME "robots")
+# ADD_EXECUTABLE(robots-main ./robots_main.cc)
+# TARGET_LINK_LIBRARIES(robots-main ${LIBROBOTS_LIBS})
+# SET_TARGET_PROPERTIES(robots-main PROPERTIES OUTPUT_NAME "robots")
 
 ############ installation ############
 
@@ -159,7 +161,7 @@ IF(ROBOTS_INSTALL)
 
     INSTALL(FILES ${CMAKE_SOURCE_DIR}/robots.h DESTINATION include)
 
-    INSTALL(TARGETS robots-main DESTINATION bin)
+    # INSTALL(TARGETS robots-main DESTINATION bin)
 ENDIF(ROBOTS_INSTALL)
 
 ############ tests ##############
@@ -172,3 +174,20 @@ IF(ROBOTS_BUILD_TESTS)
     ADD_TEST(NAME robots-test COMMAND robots-test)
 ENDIF(ROBOTS_BUILD_TESTS)
 
+
+############ wasm ##############
+
+if(EMSCRIPTEN)
+    # The wasm executable target
+    add_executable(robots_wasm cpp_wasm/robots_wasm.cc)
+
+    # Link against the STATIC version of the robots library.
+    target_link_libraries(robots_wasm PRIVATE robots-static)
+
+    set_target_properties(robots_wasm PROPERTIES OUTPUT_NAME "robots")
+
+    # Use set_target_properties with LINK_FLAGS for a more robust way to pass Emscripten settings.
+    set_target_properties(robots_wasm PROPERTIES LINK_FLAGS
+        "-s WASM=1 -s MODULARIZE=1 -s EXPORT_NAME=createRobotsModule --bind"
+    )
+endif()

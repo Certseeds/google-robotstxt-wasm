@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robots.txt WASM Tester</title>
+    <style>
+        body { font-family: sans-serif; margin: 2em; background-color: #f4f4f9; color: #333; }
+        h1, h2 { color: #444; }
+        .container { max-width: 800px; margin: auto; background: #fff; padding: 2em; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        textarea, input { width: 100%; padding: 8px; margin-bottom: 1em; border-radius: 4px; border: 1px solid #ccc; box-sizing: border-box; }
+        textarea { height: 150px; font-family: monospace; }
+        button { background-color: #007bff; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 1em; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 1em; font-size: 1.2em; font-weight: bold; }
+        .allowed { color: #28a745; }
+        .disallowed { color: #dc3545; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Robots.txt WASM Tester</h1>
+        <p>This page uses the `robotstxt` C++ library compiled to WebAssembly to test `robots.txt` rules.</p>
+
+        <h2>1. Robots.txt Content</h2>
+        <textarea id="robotsContent" placeholder="Paste the content of your robots.txt file here.">User-agent: *
+Disallow: /private/
+Disallow: /admin
+
+User-agent: MyGoodBot
+Allow: /private/
+</textarea>
+
+        <h2>2. Test Values</h2>
+        <label for="userAgent">User-Agent:</label>
+        <input type="text" id="userAgent" value="MyGoodBot">
+
+        <label for="url">URL to Check:</label>
+        <input type="text" id="url" value="/private/page.html">
+
+        <button id="checkButton">Check Access</button>
+
+        <h2>3. Result</h2>
+        <div id="result"></div>
+    </div>
+
+    <!-- This script should point to the compiled JS file from your build directory -->
+    <script src="cmake-build-wasm/robots.js"></script>
+    <script>
+        const robotsContentEl = document.getElementById('robotsContent');
+        const userAgentEl = document.getElementById('userAgent');
+        const urlEl = document.getElementById('url');
+        const checkButton = document.getElementById('checkButton');
+        const resultEl = document.getElementById('result');
+
+        // The name 'createRobotsModule' was defined in CMakeLists.txt
+        createRobotsModule().then(Module => {
+            console.log('Robots.txt WASM module loaded successfully.');
+            checkButton.disabled = false;
+            checkButton.textContent = 'Check Access';
+
+            const matcher = new Module.RobotsWasmMatcher();
+
+            checkButton.addEventListener('click', () => {
+                const robotsContent = robotsContentEl.value;
+                const userAgent = userAgentEl.value;
+                const url = urlEl.value;
+
+                if (!userAgent || !url) {
+                    resultEl.textContent = 'Please provide a User-Agent and a URL.';
+                    resultEl.className = 'disallowed';
+                    return;
+                }
+
+                // Check if the agent is allowed
+                const isAllowed = matcher.isAgentAllowed(robotsContent, userAgent, url);
+                console.log(`${isAllowed} ${matcher.matching_line()}`);
+                if (isAllowed) {
+                    resultEl.textContent = 'Allowed';
+                    resultEl.className = 'allowed';
+                } else {
+                    resultEl.textContent = 'Disallowed';
+                    resultEl.className = 'disallowed';
+                }
+            });
+
+        }).catch(err => {
+            console.error("Error loading WASM module:", err);
+            checkButton.textContent = 'Error loading WASM!';
+            checkButton.disabled = true;
+            resultEl.textContent = 'Could not load the WebAssembly module. Check the browser console and make sure the path to robots.js is correct.';
+            resultEl.className = 'disallowed';
+        });
+
+        // Disable button until module is loaded
+        checkButton.disabled = true;
+        checkButton.textContent = 'Loading WASM...';
+
+    </script>
+
+</body>
+</html>
